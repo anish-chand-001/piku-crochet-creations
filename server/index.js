@@ -1,11 +1,15 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const dns = require('dns');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const cookieParser = require('cookie-parser');
 const session = require('express-session');
 const { passport, configurePassport } = require('./config/passport');
 const { adminLimiter } = require('./middleware/rateLimiter');
+
+// Use public DNS servers for Atlas SRV lookup on Windows/DNS environments
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 dotenv.config();
 configurePassport();
