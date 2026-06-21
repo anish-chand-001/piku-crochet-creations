@@ -21,7 +21,7 @@ const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
-    const { setUser } = useUserAuth();
+    const { setUser, refreshAuth } = useUserAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const authError = searchParams.get('error');
@@ -49,6 +49,8 @@ const Login = () => {
             }
 
             setUser(data.user);
+            refreshAuth();
+            
             toast.success(`Welcome back, ${data.user.name}!`);
             navigate('/');
         } catch {

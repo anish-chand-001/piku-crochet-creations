@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { API_URL } from '@/config/api';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface User {
     userId: string;
@@ -8,22 +9,37 @@ interface User {
     role: string;
     mobile?: string;
     address?: string;
+    savedAddress?: {
+        fullName: string;
+        mobile: string;
+        addressLine: string;
+        pincode: string;
+        city: string;
+        state: string;
+        apartment?: string;
+        houseNumber?: string;
+    } | null;
+    wishlist?: string[];
 }
 
 interface UserAuthContextType {
     user: User | null;
     isAuthenticated: boolean;
     isLoading: boolean;
+    wishlist: string[];
     setUser: (user: User | null) => void;
     logout: () => Promise<void>;
     refreshAuth: () => Promise<void>;
+    toggleWishlist: (productId: string) => Promise<void>;
 }
 
 const UserAuthContext = createContext<UserAuthContextType | undefined>(undefined);
 
 export const UserAuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
+    const [wishlist, setWishlist] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const queryClient = useQueryClient();
 
     const refreshAuth = async () => {
         try {
@@ -31,11 +47,22 @@ export const UserAuthProvider = ({ children }: { children: React.ReactNode }) =>
             if (res.ok) {
                 const data = await res.json();
                 setUser(data.user);
+                
+                const wishRes = await fetch(`${API_URL}/wishlist`, { credentials: 'include' });
+                if (wishRes.ok) {
+                    const wishData = await wishRes.json();
+                    const safeWishlist = wishData.wishlist || [];
+                    setWishlist(safeWishlist.map((item: any) => item._id || item));
+                } else {
+                    setWishlist([]);
+                }
             } else {
                 setUser(null);
+                setWishlist([]);
             }
         } catch {
             setUser(null);
+            setWishlist([]);
         } finally {
             setIsLoading(false);
         }
@@ -56,6 +83,51 @@ export const UserAuthProvider = ({ children }: { children: React.ReactNode }) =>
             // Ignore errors — still clear local state
         }
         setUser(null);
+        setWishlist([]);
+
+        // Strip only user-specific state slices to prevent stale session crossover securely
+        queryClient.removeQueries({ queryKey: ['wishlistDisplay'] });
+        queryClient.removeQueries({ queryKey: ['userCart'] });
+        queryClient.removeQueries({ queryKey: ['cartCount'] });
+        queryClient.removeQueries({ queryKey: ['userOrders'] });
+    };
+
+    const toggleWishlist = async (productId: string) => {
+        if (!user) {
+            window.location.href = '/login';
+            return;
+        }
+
+        const isWishlisted = wishlist.includes(productId);
+        
+        // Optimistic UX update
+        if (isWishlisted) {
+            setWishlist(prev => prev.filter(id => id !== productId));
+        } else {
+            setWishlist(prev => [...prev, productId]);
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/wishlist/${productId}`, {
+                method: isWishlisted ? 'DELETE' : 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'include'
+            });
+
+            if (res.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
+
+            if (!res.ok) throw new Error('Failed to toggle wishlist');
+        } catch (error) {
+            // Revert on arbitrary failure
+            if (isWishlisted) {
+                setWishlist(prev => [...prev, productId]);
+            } else {
+                setWishlist(prev => prev.filter(id => id !== productId));
+            }
+        }
     };
 
     return (
@@ -63,9 +135,11 @@ export const UserAuthProvider = ({ children }: { children: React.ReactNode }) =>
             user,
             isAuthenticated: !!user,
             isLoading,
+            wishlist,
             setUser,
             logout,
-            refreshAuth
+            refreshAuth,
+            toggleWishlist
         }}>
             {children}
         </UserAuthContext.Provider>
