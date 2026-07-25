@@ -15,7 +15,7 @@ const contactMethods = [
   {
     icon: Mail,
     label: "Email",
-    value: "mehtapalak.crocheter@gmail.com",
+    value: "pikucrochet.official@gmail.com",
     href: "https://mail.google.com/mail/?view=cm&fs=1&to=mehtapalak.crocheter@gmail.com",
     description: "For detailed requests",
     colorClass: "bg-rose-light text-primary",

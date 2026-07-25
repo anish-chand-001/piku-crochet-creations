@@ -110,7 +110,7 @@ const faqData = [
       },
       {
         question: "Contact Us",
-        answer: "Piku Crochet\n\nEmail: mehtapalak.crocheter@gmail.com\nInstagram: @pikucrochet\n\nResponse Time: 24–48 hours"
+        answer: "Piku Crochet\n\nEmail: pikucrochet.official@gmail.com\nInstagram: @pikucrochet\n\nResponse Time: 24–48 hours"
       }
     ]
   }
